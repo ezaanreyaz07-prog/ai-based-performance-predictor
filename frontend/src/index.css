@@ -1,0 +1,152 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+@import "tailwindcss";
+
+/* 1. DEFINE THE COLOR PALETTES FOR EVERY THEME */
+
+/* Default & Terminal (Editorial Dark) */
+:root, .theme-editorial-dark {
+  --theme-bg: #1a1916;
+  --theme-surface: #252320;
+  --theme-ink: #f0ede6;
+  --theme-ink-2: #b8b4aa;
+  --theme-ink-3: #6a6660;
+  --theme-rule: rgba(240, 237, 230, 0.1);
+  --theme-accent: #e8703a;
+  --theme-accent-pale: #2a1a0a;
+  --theme-success: #4db87a;
+  --theme-success-pale: #0a1f12;
+  --theme-warn: #e8b05a;
+  --theme-warn-pale: #1f1408;
+  --theme-info: #5a9de8;
+  --theme-info-pale: #0a1428;
+  --theme-ai: #a070e8;
+  --theme-ai-pale: #1a0a28;
+}
+
+/* Paper (Editorial Light) */
+.theme-editorial-light {
+  --theme-bg: #faf9f7;
+  --theme-surface: #ffffff;
+  --theme-ink: #1a1916;
+  --theme-ink-2: #4a4843;
+  --theme-ink-3: #8a8780;
+  --theme-rule: rgba(26, 25, 22, 0.1);
+  --theme-accent: #c8500a;
+  --theme-accent-pale: #fff0e6;
+  --theme-success: #1a6b3c;
+  --theme-success-pale: #e6f4ea;
+  --theme-warn: #a06010;
+  --theme-warn-pale: #fff8e6;
+  --theme-info: #1a4d8a;
+  --theme-info-pale: #e6f0ff;
+  --theme-ai: #5a3a8a;
+  --theme-ai-pale: #f0e6ff;
+}
+
+/* Classic Dark (Navy/Blue) */
+.theme-classic-dark {
+  --theme-bg: #0f172a;
+  --theme-surface: #1e293b;
+  --theme-ink: #f8fafc;
+  --theme-ink-2: #94a3b8;
+  --theme-ink-3: #475569;
+  --theme-rule: rgba(255, 255, 255, 0.1);
+  --theme-accent: #3b82f6;
+  --theme-accent-pale: #1e3a8a;
+  --theme-success: #10b981;
+  --theme-success-pale: #064e3b;
+  --theme-warn: #f59e0b;
+  --theme-warn-pale: #78350f;
+  --theme-info: #0ea5e9;
+  --theme-info-pale: #0c4a6e;
+  --theme-ai: #8b5cf6;
+  --theme-ai-pale: #4c1d95;
+}
+
+/* Classic Light (White/Blue) */
+.theme-classic-light {
+  --theme-bg: #f8fafc;
+  --theme-surface: #ffffff;
+  --theme-ink: #0f172a;
+  --theme-ink-2: #475569;
+  --theme-ink-3: #94a3b8;
+  --theme-rule: rgba(0, 0, 0, 0.1);
+  --theme-accent: #2563eb;
+  --theme-accent-pale: #dbeafe;
+  --theme-success: #059669;
+  --theme-success-pale: #d1fae5;
+  --theme-warn: #d97706;
+  --theme-warn-pale: #fef3c7;
+  --theme-info: #0284c7;
+  --theme-info-pale: #e0f2fe;
+  --theme-ai: #7c3aed;
+  --theme-ai-pale: #ede9fe;
+}
+
+/* 2. MAP THE DYNAMIC VARIABLES TO TAILWIND */
+@theme {
+  --color-bg: var(--theme-bg);
+  --color-surface: var(--theme-surface);
+  --color-ink: var(--theme-ink);
+  --color-ink-2: var(--theme-ink-2);
+  --color-ink-3: var(--theme-ink-3);
+  --color-rule: var(--theme-rule);
+  
+  --color-accent: var(--theme-accent);
+  --color-accent-pale: var(--theme-accent-pale);
+  --color-success: var(--theme-success);
+  --color-success-pale: var(--theme-success-pale);
+  --color-warn: var(--theme-warn);
+  --color-warn-pale: var(--theme-warn-pale);
+  --color-info: var(--theme-info);
+  --color-info-pale: var(--theme-info-pale);
+  --color-ai: var(--theme-ai);
+  --color-ai-pale: var(--theme-ai-pale);
+
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-serif: 'DM Serif Display', Georgia, serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+/* 3. BASE STYLES */
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.editorial-card {
+  background-color: var(--color-surface);
+  border: 0.5px solid var(--color-rule);
+  border-radius: 8px;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.input-mock {
+  background-color: var(--color-bg);
+  border: 0.5px solid var(--color-rule);
+  color: var(--color-ink);
+  border-radius: 6px;
+  transition: all 150ms ease;
+}
+
+.input-mock:focus-within, .input-mock:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-pale);
+  outline: none;
+}
+
+.meta-label {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--color-bg); }
+::-webkit-scrollbar-thumb { background: var(--color-rule); border-radius: 3px; }

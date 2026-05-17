@@ -1,0 +1,29 @@
+# Python
+backend/venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pkl
+*.h5
+*.db
+.env
+
+# Data & ML artifacts
+backend/ml-model/data/
+backend/chroma_db/
+backend/chroma_data/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp scripts
+scan_doc*.py
+update_report.py
+verify_report.py
