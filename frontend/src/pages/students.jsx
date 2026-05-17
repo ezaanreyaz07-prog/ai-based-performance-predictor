@@ -1,8 +1,9 @@
 // frontend/src/pages/Students.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, ChevronRight, UserPlus, X, Loader2 } from 'lucide-react';
+import { Search, Filter, ChevronRight, UserPlus, X, Loader2, Download } from 'lucide-react';
 import axios from 'axios';
+import api from '../utils/api';
 import { RiskBadge } from '../components/Animations';
 
 // --- NEW: Secure Auto-Download Function ---
@@ -29,6 +30,7 @@ export default function Students() {
   const [isLoading, setIsLoading] = useState(true);
   const [newStudent, setNewStudent] = useState({ full_name: '', enrollment_no: '' });
   const [isAdding, setIsAdding] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const fetchStudents = async () => {
     try {
@@ -86,6 +88,26 @@ export default function Students() {
     }
   };
 
+  const handleDownloadReport = async () => {
+    setIsDownloading(true);
+    try {
+      const response = await api.get('/users/download-report', { responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `students_report_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to download report:', err);
+      alert('Could not download report. Please try again.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   const filteredStudents = studentsList.filter(student => {
     const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) || student.id.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRisk = riskFilter === 'ALL' || student.risk === riskFilter;
@@ -101,12 +123,24 @@ export default function Students() {
           <h1 className="font-serif text-[36px] text-ink mb-2">Student Directory</h1>
           <p className="font-sans text-[15px] text-ink-2">Manage cohort records and individual performance tracking.</p>
         </div>
-        <button 
-          onClick={() => setIsAddModalOpen(true)}
-          className="h-[44px] px-6 bg-accent text-white font-sans text-[13px] font-semibold rounded-[6px] flex items-center gap-2 hover:bg-orange-700 transition-colors cursor-pointer relative z-20"
-        >
-          <UserPlus className="w-4 h-4" /> Add Student
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleDownloadReport}
+            disabled={isDownloading}
+            className="h-[44px] px-5 border border-rule font-sans text-[13px] text-ink-2 rounded-[6px] flex items-center gap-2 hover:border-ink hover:text-ink transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isDownloading
+              ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</>
+              : <><Download className="w-4 h-4" /> Download Report</>
+            }
+          </button>
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="h-[44px] px-6 bg-accent text-white font-sans text-[13px] font-semibold rounded-[6px] flex items-center gap-2 hover:bg-orange-700 transition-colors cursor-pointer relative z-20"
+          >
+            <UserPlus className="w-4 h-4" /> Add Student
+          </button>
+        </div>
       </div>
 
       {/* FILTERS */}

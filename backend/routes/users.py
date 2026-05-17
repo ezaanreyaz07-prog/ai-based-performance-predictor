@@ -1,9 +1,12 @@
 # backend/routes/users.py
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from database import models, database
 from sqlalchemy import func
 from pydantic import BaseModel
+import pandas as pd
+import io
 
 router = APIRouter(prefix="/users", tags=["Users Directory"])
 
@@ -70,6 +73,67 @@ def get_every_system_user(db: Session = Depends(database.get_db)):
         })
         
     return results
+
+@router.get("/download-report")
+def download_student_report(db: Session = Depends(database.get_db)):
+    students = db.query(models.User).filter(
+        models.User.role == "student"
+    ).order_by(models.User.created_at.desc()).limit(1000).all()
+
+    rows = []
+    for user in students:
+        profile = db.query(models.Student).filter(
+            models.Student.user_id == user.id
+        ).first()
+
+        latest_snap = None
+        latest_pred = None
+        if profile:
+            latest_snap = db.query(models.PerformanceSnapshot).filter(
+                models.PerformanceSnapshot.student_id == profile.id
+            ).order_by(models.PerformanceSnapshot.recorded_at.desc()).first()
+
+            latest_pred = db.query(models.Prediction).filter(
+                models.Prediction.student_id == profile.id
+            ).order_by(models.Prediction.predicted_at.desc()).first()
+
+        if latest_snap and latest_snap.recorded_at:
+            last_updated = latest_snap.recorded_at.strftime("%Y-%m-%d %H:%M")
+        elif latest_pred and latest_pred.predicted_at:
+            last_updated = latest_pred.predicted_at.strftime("%Y-%m-%d %H:%M")
+        else:
+            last_updated = ""
+
+        rows.append({
+            "Student Name":    user.full_name,
+            "Enrollment No":   user.enrollment_no or "",
+            "Attendance %":    latest_snap.attendance_pct if latest_snap else "",
+            "Internal 1":      latest_snap.internal_1    if latest_snap else "",
+            "Internal 2":      latest_snap.internal_2    if latest_snap else "",
+            "Internal 3":      latest_snap.internal_3    if latest_snap else "",
+            "CGPA":            latest_snap.past_cgpa     if latest_snap else "",
+            "Predicted Grade": latest_pred.predicted_grade if latest_pred else "",
+            "Risk Level":      latest_pred.risk_level    if latest_pred else "",
+            "Trend":           latest_pred.trend         if latest_pred else "",
+            "Last Updated":    last_updated,
+        })
+
+    df = pd.DataFrame(rows, columns=[
+        "Student Name", "Enrollment No", "Attendance %",
+        "Internal 1", "Internal 2", "Internal 3", "CGPA",
+        "Predicted Grade", "Risk Level", "Trend", "Last Updated",
+    ])
+
+    buf = io.StringIO()
+    df.to_csv(buf, index=False)
+    buf.seek(0)
+
+    return StreamingResponse(
+        io.BytesIO(buf.getvalue().encode("utf-8")),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=\"students_report.csv\""},
+    )
+
 
 @router.get("/stats")
 def get_dashboard_stats(db: Session = Depends(database.get_db)):
