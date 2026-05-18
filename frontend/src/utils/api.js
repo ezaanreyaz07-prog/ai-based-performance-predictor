@@ -3,7 +3,7 @@ import axios from 'axios';
 
 // Create a custom axios instance
 const api = axios.create({
-  baseURL: 'http://127.0.0.1:8000', // Your backend URL
+  baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000',
 });
 
 // Request Interceptor: Automatically attach the token to every request

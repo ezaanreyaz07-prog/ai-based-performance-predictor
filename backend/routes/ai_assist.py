@@ -8,7 +8,7 @@ router = APIRouter(prefix="/ai", tags=["AI Assistance"])
 class Query(BaseModel):
     topic: str
 
-@app.post("/recommend-study")
+@router.post("/recommend-study")
 async def recommend_study(data: Query):
     results = get_study_context(data.topic)
     if results['documents']:

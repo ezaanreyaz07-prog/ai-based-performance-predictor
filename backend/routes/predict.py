@@ -68,7 +68,7 @@ async def run_prediction(data: StudentData, request: Request, db: Session = Depe
          predicted_grade = "C"
          confidence = 75.0
          
-    risk = "HIGH" if predicted_grade in ["Fail", "D", "E"] else "MEDIUM" if predicted_grade == "C" else "LOW"
+    risk = "HIGH" if predicted_grade in ["F", "D"] else "MEDIUM" if predicted_grade == "C" else "LOW"
 
     # 4. CRITICAL FIX: SAVE PERFORMANCE SNAPSHOT
     # This is what the student dashboard needs to render the numbers!
@@ -101,7 +101,8 @@ async def run_prediction(data: StudentData, request: Request, db: Session = Depe
     }
     try:
         xai_data = request.app.state.shap_explainer.explain_prediction(student_features_dict)
-    except Exception:
+    except Exception as e:
+        print(f"⚠️ SHAP explanation failed: {e}")
         xai_data = []
 
     # 6. CRITICAL FIX: SAVE PREDICTION
@@ -135,6 +136,7 @@ async def run_prediction(data: StudentData, request: Request, db: Session = Depe
 
     return {
         "student_name": user.full_name,
+        "record_id": snapshot.id,
         "predicted_grade": predicted_grade,
         "confidence_score": round(confidence, 2),
         "risk_level": risk,
@@ -143,37 +145,62 @@ async def run_prediction(data: StudentData, request: Request, db: Session = Depe
 
 @router.get("/history/{enrollment_no}")
 def get_history(enrollment_no: str, db: Session = Depends(database.get_db)):
-    # Safely fetch the user
     user = db.query(models.User).filter(
-        (models.User.enrollment_no == enrollment_no) | 
+        (models.User.enrollment_no == enrollment_no) |
         (models.User.email == enrollment_no)
     ).first()
-    
-    if not user: 
-        raise HTTPException(status_code=404, detail="Student not found")
-        
-    student = db.query(models.Student).filter(models.Student.user_id == user.id).first()
-    
-    if not student: 
-        return {"latest_prediction": None, "latest_record": None, "student_name": user.full_name}
 
-    # Grab the absolute latest records
-    latest_pred = db.query(models.Prediction).filter(models.Prediction.student_id == student.id).order_by(models.Prediction.predicted_at.desc()).first()
-    latest_rec = db.query(models.PerformanceSnapshot).filter(models.PerformanceSnapshot.student_id == student.id).order_by(models.PerformanceSnapshot.recorded_at.desc()).first()
-    
+    if not user:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    student = db.query(models.Student).filter(models.Student.user_id == user.id).first()
+
+    if not student:
+        return {"student_name": user.full_name, "latest_prediction": None, "latest_record": None, "history": []}
+
+    latest_pred = db.query(models.Prediction).filter(
+        models.Prediction.student_id == student.id
+    ).order_by(models.Prediction.predicted_at.desc()).first()
+
+    latest_rec = db.query(models.PerformanceSnapshot).filter(
+        models.PerformanceSnapshot.student_id == student.id
+    ).order_by(models.PerformanceSnapshot.recorded_at.desc()).first()
+
+    # Full chronological history for CGPA chart and XAI timeline
+    all_records = db.query(models.Prediction, models.PerformanceSnapshot).join(
+        models.PerformanceSnapshot, models.Prediction.record_id == models.PerformanceSnapshot.id
+    ).filter(
+        models.Prediction.student_id == student.id
+    ).order_by(models.Prediction.predicted_at.asc()).all()
+
+    history = [
+        {
+            "predicted_grade": p.predicted_grade,
+            "risk_level": p.risk_level,
+            "confidence_score": p.confidence_score,
+            "xai_factors": p.xai_factors,
+            "past_cgpa": s.past_cgpa,
+            "predicted_at": p.predicted_at.isoformat() if p.predicted_at else None,
+        }
+        for p, s in all_records
+    ]
+
     return {
         "student_name": user.full_name,
         "latest_prediction": {
-            "predicted_grade": latest_pred.predicted_grade if latest_pred else "-", 
-            "risk_level": latest_pred.risk_level if latest_pred else "LOW", 
-            "confidence_score": latest_pred.confidence_score if latest_pred else 0
-        },
+            "predicted_grade": latest_pred.predicted_grade,
+            "risk_level": latest_pred.risk_level,
+            "confidence_score": latest_pred.confidence_score,
+            "xai_factors": latest_pred.xai_factors,
+            "trend": latest_pred.trend,
+        } if latest_pred else None,
         "latest_record": {
-            "attendance_pct": latest_rec.attendance_pct if latest_rec else 0,
-            "internal_1": latest_rec.internal_1 if latest_rec else 0,
-            "internal_2": latest_rec.internal_2 if latest_rec else 0,
-            "internal_3": latest_rec.internal_3 if latest_rec else 0,
-            "past_cgpa": latest_rec.past_cgpa if latest_rec else 0,
-            "study_hours": latest_rec.study_hours if latest_rec else 0
-        }
+            "attendance_pct": latest_rec.attendance_pct,
+            "internal_1": latest_rec.internal_1,
+            "internal_2": latest_rec.internal_2,
+            "internal_3": latest_rec.internal_3,
+            "past_cgpa": latest_rec.past_cgpa,
+            "study_hours": latest_rec.study_hours,
+        } if latest_rec else None,
+        "history": history,
     }

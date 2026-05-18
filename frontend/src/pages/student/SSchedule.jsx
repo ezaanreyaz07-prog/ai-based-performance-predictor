@@ -29,12 +29,14 @@ const BASE_SCHEDULE = {
   ]
 };
 
+const PLAN_CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+
 export default function SSchedule() {
   const containerRef = useRef(null);
   const [activeDay, setActiveDay] = useState('Wed');
-  
+
   const [mergedSchedule, setMergedSchedule] = useState(BASE_SCHEDULE);
-  const [isLoading, setIsLoading] = useState(true);
+  const [aiTasksLoading, setAiTasksLoading] = useState(true);
 
   useEffect(() => {
     const fetchAndMergeStudyPlan = async () => {
@@ -43,35 +45,43 @@ export default function SSchedule() {
         if (!savedUserStr) return;
         const user = JSON.parse(savedUserStr);
         const identifier = user.enrollment_no || user.id || user.email;
-        
+
         if (identifier) {
-          const response = await api.get(`/study-plan/generate/${identifier}`);
-          
-          let parsedPlan = response.data.study_plan;
-          if (typeof parsedPlan === 'string') {
+          let parsedPlan;
+
+          // Use sessionStorage cache to avoid re-hitting the slow Groq endpoint
+          const cacheKey = `studyPlan_${identifier}`;
+          const cacheTsKey = `studyPlan_ts_${identifier}`;
+          const cached = sessionStorage.getItem(cacheKey);
+          const cachedTs = sessionStorage.getItem(cacheTsKey);
+
+          if (cached && cachedTs && (Date.now() - parseInt(cachedTs)) < PLAN_CACHE_TTL) {
+            parsedPlan = JSON.parse(cached).plan;
+          } else {
+            const response = await api.get(`/study-plan/generate/${identifier}`);
+            parsedPlan = response.data.study_plan;
+            if (typeof parsedPlan === 'string') {
               try { parsedPlan = JSON.parse(parsedPlan); } catch (e) { parsedPlan = []; }
+            }
           }
-          
+
           if (Array.isArray(parsedPlan) && parsedPlan.length > 0) {
-            // Merge AI study tasks into the static schedule
             const newSchedule = { ...BASE_SCHEDULE };
-            
+
             parsedPlan.forEach((aiDay, dayIndex) => {
-               // Assign AI tasks to days sequentially (Mon=0, Tue=1, etc.)
                const dayKey = WEEK_DAYS[dayIndex % 5];
-               
+
                if (aiDay.tasks && Array.isArray(aiDay.tasks)) {
                    const aiTasks = aiDay.tasks.map((task, i) => ({
                        id: `ai_${dayKey}_${i}`,
-                       time: task.time || '04:00 PM', // Default afternoon slot for study
+                       time: task.time || '04:00 PM',
                        title: `AI Suggested: ${task.title}`,
                        type: 'ai-focus',
                        location: 'Library / Remote',
                        duration: '45m'
                    }));
-                   
-                   // Append and sort roughly by time
-                   newSchedule[dayKey] = [...newSchedule[dayKey], ...aiTasks].sort((a,b) => {
+
+                   newSchedule[dayKey] = [...newSchedule[dayKey], ...aiTasks].sort((a, b) => {
                        const aHour = parseInt(a.time.split(':')[0]) + (a.time.includes('PM') && !a.time.startsWith('12') ? 12 : 0);
                        const bHour = parseInt(b.time.split(':')[0]) + (b.time.includes('PM') && !b.time.startsWith('12') ? 12 : 0);
                        return aHour - bHour;
@@ -84,32 +94,21 @@ export default function SSchedule() {
       } catch (error) {
         console.error("Could not fetch study plan to merge:", error);
       } finally {
-        setIsLoading(false);
+        setAiTasksLoading(false);
       }
     };
-    
+
     fetchAndMergeStudyPlan();
   }, []);
 
   useEffect(() => {
-    if (!isLoading) {
-      let ctx = gsap.context(() => {
-        gsap.from('.stagger-item', { y: 20, opacity: 0, duration: 0.6, stagger: 0.1, ease: 'power2.out' });
-      }, containerRef);
-      return () => ctx.revert();
-    }
-  }, [isLoading, activeDay]); // Re-run animation on tab switch
+    let ctx = gsap.context(() => {
+      gsap.from('.stagger-item', { y: 20, opacity: 0, duration: 0.6, stagger: 0.1, ease: 'power2.out' });
+    }, containerRef);
+    return () => ctx.revert();
+  }, [activeDay]);
 
   const todaySchedule = mergedSchedule[activeDay] || [];
-
-  if (isLoading) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center">
-        <Loader2 className="w-8 h-8 text-ai animate-spin mb-4" />
-        <p className="font-mono text-[12px] text-ink-3">Compiling adaptive schedule...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="p-10 max-w-[900px] mx-auto animate-fade-in" ref={containerRef}>
@@ -120,8 +119,15 @@ export default function SSchedule() {
           <h1 className="font-serif text-[36px] text-ink mb-2">Academic Timetable</h1>
           <p className="font-sans text-[15px] text-ink-2">Lectures, labs, and AI-optimized study blocks.</p>
         </div>
-        <div className="font-mono text-[12px] px-3 py-1.5 border border-rule rounded-[4px] bg-surface flex items-center gap-2">
-          <CalendarIcon className="w-4 h-4 text-ink-3" /> Week 11, Semester 5
+        <div className="flex items-center gap-3">
+          {aiTasksLoading && (
+            <div className="flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
+              <Loader2 className="w-3 h-3 animate-spin" /> Loading AI tasks...
+            </div>
+          )}
+          <div className="font-mono text-[12px] px-3 py-1.5 border border-rule rounded-[4px] bg-surface flex items-center gap-2">
+            <CalendarIcon className="w-4 h-4 text-ink-3" /> Week 11, Semester 5
+          </div>
         </div>
       </div>
 

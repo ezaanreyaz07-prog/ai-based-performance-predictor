@@ -1,4 +1,4 @@
-name,enrollment_number,email,course,semester,section
-Aisha Sharma,CS2024001,aisha.sharma@university.edu,Computer Science,3,A
-Ravi Kumar,CS2024002,ravi.kumar@university.edu,Electronics,1,B
-Priya Nair,CS2024003,priya.nair@university.edu,Mechanical,5,A
+name,enrollment_number,email,course,semester,section,cgpa_sem1,cgpa_sem2,cgpa_sem3,cgpa_sem4,cgpa_sem5,cgpa_sem6
+Aisha Sharma,CS2024001,aisha.sharma@university.edu,Computer Science,3,A,7.8,8.1,7.5,,,
+Ravi Kumar,CS2024002,ravi.kumar@university.edu,Electronics,1,B,,,,,,
+Priya Nair,CS2024003,priya.nair@university.edu,Mechanical,5,A,6.9,7.2,7.5,7.8,8.0,

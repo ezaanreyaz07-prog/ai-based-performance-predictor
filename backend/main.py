@@ -20,6 +20,7 @@ import routes.study_plan as study_plan
 import routes.predict as predict
 import routes.auth as auth
 import routes.users as users
+import routes.alerts as alerts
 
 # Vector DB engine
 from vector_store import init_vector_db
@@ -70,10 +71,13 @@ async def lifespan(app: FastAPI):
 # Initialize FastAPI
 app = FastAPI(title="EduPredict API", version="1.0.0", lifespan=lifespan)
 
-# CORS setup
+# CORS setup — add FRONTEND_URL env var in production (e.g. https://your-app.vercel.app)
+_extra_origins = [o.strip() for o in os.getenv("FRONTEND_URL", "").split(",") if o.strip()]
+ALLOWED_ORIGINS = ["http://localhost:5173", "http://localhost:3000"] + _extra_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -85,6 +89,7 @@ app.include_router(predict.router)
 app.include_router(admin.router)
 app.include_router(study_plan.router)
 app.include_router(users.router)
+app.include_router(alerts.router)
 
 @app.get("/")
 def read_root():

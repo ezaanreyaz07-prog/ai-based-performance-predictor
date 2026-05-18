@@ -133,6 +133,28 @@ async def bulk_admit_students(
             )
             db.add(new_student)
             db.commit()
+            db.refresh(new_student)
+
+            # CGPA history: columns cgpa_sem1 … cgpa_sem6
+            cgpa_cols = {
+                "cgpa_sem1": 1, "cgpa_sem2": 2, "cgpa_sem3": 3,
+                "cgpa_sem4": 4, "cgpa_sem5": 5, "cgpa_sem6": 6,
+            }
+            cgpa_added = 0
+            for col, sem_num in cgpa_cols.items():
+                raw_val = (row.get(col) or "").strip()
+                if raw_val:
+                    try:
+                        db.add(models.CGPAHistory(
+                            student_id=new_student.id,
+                            semester_number=sem_num,
+                            cgpa=float(raw_val),
+                        ))
+                        cgpa_added += 1
+                    except ValueError:
+                        pass  # skip non-numeric cells silently
+            if cgpa_added:
+                db.commit()
 
             results.append({
                 "name": name, "enrollment_number": enrollment_no,

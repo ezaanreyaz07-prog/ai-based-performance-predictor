@@ -34,6 +34,13 @@ export default function StudentDetail() {
         const response = await api.get(`/predict/history/${id}`);
         
         if (response.data && response.data.latest_prediction) {
+            const history = response.data.history || [];
+            const cgpaHistory = history.length > 1
+                ? history.map((h, i) => ({ sem: `Run ${i + 1}`, cgpa: h.past_cgpa || 0 }))
+                : [
+                    { sem: 'Prev Sem', cgpa: response.data.latest_record?.past_cgpa || 0 },
+                    { sem: 'Current',  cgpa: response.data.latest_record?.past_cgpa || 0 },
+                  ];
             setStudent({
                 id: id,
                 name: response.data.student_name || 'Student Name',
@@ -45,7 +52,7 @@ export default function StudentDetail() {
                 it1: response.data.latest_record?.internal_1 || 0,
                 it2: response.data.latest_record?.internal_2 || 0,
                 it3: response.data.latest_record?.internal_3 || 0,
-                cgpaHistory: [{ sem: 'Past', cgpa: response.data.latest_record?.past_cgpa || 0 }, { sem: 'Current', cgpa: response.data.latest_record?.past_cgpa || 0 }]
+                cgpaHistory,
             });
         } else {
             setStudent({

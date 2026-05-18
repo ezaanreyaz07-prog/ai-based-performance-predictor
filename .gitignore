@@ -9,6 +9,10 @@ __pycache__/
 *.db
 .env
 
+# Keep trained model artifacts (small binaries needed for deployment)
+!backend/ml-model/models/*.pkl
+!backend/ml-model/models/*.h5
+
 # Data & ML artifacts
 backend/ml-model/data/
 backend/chroma_db/
@@ -18,6 +22,7 @@ backend/chroma_data/
 frontend/node_modules/
 frontend/dist/
 frontend/.env*
+!frontend/.env.example
 
 # OS
 .DS_Store
@@ -27,3 +32,6 @@ Thumbs.db
 scan_doc*.py
 update_report.py
 verify_report.py
+
+# Claude Code local settings
+.claude/

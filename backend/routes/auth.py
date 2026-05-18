@@ -71,7 +71,8 @@ def login(login_data: LoginRequest, db: Session = Depends(database.get_db)):
             "full_name": user.full_name,
             "role": user.role,
             "department": user.department,
-            "identifier": identifier
+            "identifier": identifier,
+            "enrollment_no": user.enrollment_no
         }
     }
 

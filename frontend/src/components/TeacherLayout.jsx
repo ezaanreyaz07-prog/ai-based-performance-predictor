@@ -70,14 +70,14 @@ export default function TeacherLayout() {
             <Bell className="w-5 h-5 relative z-10" />
             <span className="absolute top-2 right-2 w-2 h-2 bg-accent rounded-full z-20"></span>
             {location.pathname.includes('alerts') && (
-               <motion.div layoutId="activeNavIndicator" className="absolute inset-0 bg-rule rounded-[4px] border border-rule z-0" />
+               <motion.div layoutId="teacherBottomIndicator" className="absolute inset-0 bg-rule rounded-[4px] border border-rule z-0" transition={{ type: "spring", stiffness: 300, damping: 30 }} />
             )}
           </Link>
-          
+
           <Link to="/teacher-dashboard/settings" className={`relative p-2 transition-colors z-10 ${location.pathname.includes('settings') ? 'text-accent' : 'text-ink-3 hover:text-ink'}`} title="Settings">
              <SettingsIcon className="w-5 h-5 relative z-10" />
              {location.pathname.includes('settings') && (
-               <motion.div layoutId="activeNavIndicator" className="absolute inset-0 bg-rule rounded-[4px] border border-rule z-0" />
+               <motion.div layoutId="teacherBottomIndicator" className="absolute inset-0 bg-rule rounded-[4px] border border-rule z-0" transition={{ type: "spring", stiffness: 300, damping: 30 }} />
              )}
           </Link>
 

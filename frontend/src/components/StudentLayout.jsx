@@ -62,7 +62,7 @@ export default function StudentLayout() {
             <Bell className="w-5 h-5 relative z-10" />
             <span className="absolute top-2 right-2 w-2 h-2 bg-accent rounded-full z-20"></span>
             {location.pathname.includes('alerts') && (
-               <motion.div layoutId="studentNavIndicator" className="absolute inset-0 bg-ai-pale rounded-[4px] border border-ai/20 z-0" transition={{ type: "spring", stiffness: 300, damping: 30 }} />
+               <motion.div layoutId="studentBottomIndicator" className="absolute inset-0 bg-ai-pale rounded-[4px] border border-ai/20 z-0" transition={{ type: "spring", stiffness: 300, damping: 30 }} />
              )}
           </Link>
           <button onClick={handleLogout} className="p-2 text-ink-3 hover:text-warn transition-colors" title="Logout">

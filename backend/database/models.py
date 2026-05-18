@@ -3,6 +3,7 @@ from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Date
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from .database import Base
+from datetime import datetime
 
 class User(Base):
     """Stores all users: Students, Teachers, HODs, Admins."""
@@ -29,7 +30,7 @@ class Student(Base):
     user_id = Column(Integer, ForeignKey("users.id"))
     roll_number = Column(String, unique=True, nullable=False)
     semester = Column(Integer, nullable=False)
-    section = Column(String) # Generic batch section (e.g., "A")
+    section = Column(String)
     current_cgpa = Column(Float)
     study_hours_week = Column(Integer, default=0)
 
@@ -38,6 +39,7 @@ class Student(Base):
     enrollments = relationship("Enrollment", back_populates="student")
     performance_snapshots = relationship("PerformanceSnapshot", back_populates="student")
     predictions = relationship("Prediction", back_populates="student")
+    cgpa_history = relationship("CGPAHistory", back_populates="student", order_by="CGPAHistory.semester_number")
 
 class Course(Base):
     """Represents a specific subject (e.g., 'Data Structures', 'Python Lab')."""
@@ -140,6 +142,19 @@ class Prediction(Base):
     # Relationships
     student = relationship("Student", back_populates="predictions")
     record = relationship("PerformanceSnapshot", back_populates="predictions")
+
+class CGPAHistory(Base):
+    """Semester-wise CGPA records for longitudinal tracking."""
+    __tablename__ = "cgpa_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False)
+    semester_number = Column(Integer, nullable=False)
+    cgpa = Column(Float, nullable=False)
+    recorded_at = Column(DateTime, default=datetime.utcnow)
+
+    student = relationship("Student", back_populates="cgpa_history")
+
 
 class Alert(Base):
     """Notifies teachers and students of drops in performance."""

@@ -40,7 +40,7 @@ export default function SDashboard() {
       // Use the API interceptor to get actual stats from DB
       const fetchHistory = async () => {
         try {
-          const identifier = savedUser.identifier || savedUser.enrollment_no || savedUser.email;
+          const identifier = savedUser.enrollment_no || savedUser.identifier || savedUser.email;
           if (identifier && !identifier.includes('admin.')) {
             const res = await api.get(`/predict/history/${identifier}`);
             if (res.data.latest_prediction) {
