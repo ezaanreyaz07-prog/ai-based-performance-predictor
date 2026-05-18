@@ -71,9 +71,13 @@ async def lifespan(app: FastAPI):
 # Initialize FastAPI
 app = FastAPI(title="EduPredict API", version="1.0.0", lifespan=lifespan)
 
-# CORS setup — add FRONTEND_URL env var in production (e.g. https://your-app.vercel.app)
+# CORS setup
 _extra_origins = [o.strip() for o in os.getenv("FRONTEND_URL", "").split(",") if o.strip()]
-ALLOWED_ORIGINS = ["http://localhost:5173", "http://localhost:3000"] + _extra_origins
+ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://ai-based-performance-predictor.vercel.app",
+] + _extra_origins
 
 app.add_middleware(
     CORSMiddleware,
