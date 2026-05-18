@@ -92,7 +92,7 @@ export default function DashboardOverview() {
       </div>
 
       {/* 4-Column Stat Cards (NOW LIVE) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <motion.div whileHover={{ scale: 1.02 }} className="stagger-item editorial-card p-4 border-l-[3px] border-l-accent hover:border-rule transition-colors cursor-default">
           <div className="meta-label mb-2">High Risk Students</div>
           <div className="font-serif text-[32px] leading-none mb-1 text-ink"><AnimatedCounter value={highRiskCount} /></div>
@@ -118,34 +118,15 @@ export default function DashboardOverview() {
         </motion.div>
       </div>
 
-      {/* Structured Chart Area (Currently static, will wire to DB later if needed) */}
-      <div className="stagger-item editorial-card p-6 mb-10 chart-anim">
-        <div className="meta-label mb-6 border-b border-rule pb-3">Prediction Confidence vs Actual Performance</div>
-        <div className="h-[280px] w-full mt-4">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={CHART_DATA}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-rule)" vertical={false} />
-              <XAxis dataKey="name" stroke="var(--color-ink-3)" fontSize={11} fontFamily="var(--font-mono)" tickLine={false} axisLine={false} dy={10} />
-              <YAxis stroke="var(--color-ink-3)" fontSize={11} fontFamily="var(--font-mono)" tickLine={false} axisLine={false} dx={-10} />
-              <Tooltip 
-                contentStyle={{ backgroundColor: 'var(--color-surface)', border: '0.5px solid var(--color-rule)', borderRadius: '6px', fontFamily: 'var(--font-mono)', fontSize: '11px' }}
-                itemStyle={{ color: 'var(--color-ink)' }}
-              />
-              <Area type="monotone" dataKey="avgScore" stroke="var(--color-info)" strokeWidth={2} fillOpacity={0.1} fill="var(--color-info)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
       {/* High-Density Data Table (NOW LIVE) */}
-      <div className="stagger-item editorial-card overflow-hidden">
+      <div className="stagger-item editorial-card overflow-hidden mb-6">
         <div className="px-4 py-3 border-b border-rule flex justify-between items-center bg-bg">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
             <input type="text" placeholder="Search ID or name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="input-mock h-[32px] pl-9 pr-4 text-[13px] font-sans w-[280px] bg-surface" />
           </div>
         </div>
-        <div className="overflow-x-auto min-h-[300px]">
+        <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-bg">
@@ -173,11 +154,30 @@ export default function DashboardOverview() {
                 ))
               ) : (
                 <tr>
-                    <td colSpan="5" className="p-10 text-center font-mono text-[12px] text-ink-3">No matching records found.</td>
+                  <td colSpan="5" className="p-10 text-center font-mono text-[12px] text-ink-3">No matching records found.</td>
                 </tr>
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Chart — below the table */}
+      <div className="stagger-item editorial-card p-6 chart-anim">
+        <div className="meta-label mb-4 border-b border-rule pb-3">Prediction Confidence vs Actual Performance</div>
+        <div className="h-[240px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={CHART_DATA}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-rule)" vertical={false} />
+              <XAxis dataKey="name" stroke="var(--color-ink-3)" fontSize={11} fontFamily="var(--font-mono)" tickLine={false} axisLine={false} dy={10} />
+              <YAxis stroke="var(--color-ink-3)" fontSize={11} fontFamily="var(--font-mono)" tickLine={false} axisLine={false} dx={-10} />
+              <Tooltip
+                contentStyle={{ backgroundColor: 'var(--color-surface)', border: '0.5px solid var(--color-rule)', borderRadius: '6px', fontFamily: 'var(--font-mono)', fontSize: '11px' }}
+                itemStyle={{ color: 'var(--color-ink)' }}
+              />
+              <Area type="monotone" dataKey="avgScore" stroke="var(--color-info)" strokeWidth={2} fillOpacity={0.1} fill="var(--color-info)" />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
       </div>
     </div>
