@@ -121,6 +121,8 @@ app.add_middleware(
 # raw error responses, so we add headers explicitly here as a safety net.
 @app.exception_handler(Exception)
 async def _global_exception_handler(request: Request, exc: Exception):
+    import traceback
+    traceback.print_exc()
     origin = request.headers.get("origin", "")
     extra = (
         {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true"}

@@ -6,6 +6,7 @@ from database import models, database
 from security import verify_password, create_access_token
 from pydantic import BaseModel
 from passlib.context import CryptContext
+import traceback
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -59,6 +60,7 @@ def login(login_data: LoginRequest, db: Session = Depends(database.get_db)):
         if not user:
             user = db.query(models.User).filter(models.User.enrollment_no == login_data.identifier).first()
     except SQLAlchemyError:
+        traceback.print_exc()
         raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
 
     if not user or not verify_password(login_data.password, user.password_hash):
@@ -87,6 +89,7 @@ def register_new_user(user: RegisterUser, db: Session = Depends(database.get_db)
             (models.User.email == user.email) | (models.User.enrollment_no == user.enrollment_no)
         ).first()
     except SQLAlchemyError:
+        traceback.print_exc()
         raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
 
     if existing:
@@ -106,9 +109,11 @@ def register_new_user(user: RegisterUser, db: Session = Depends(database.get_db)
         db.commit()
         db.refresh(new_user)
     except IntegrityError:
+        traceback.print_exc()
         db.rollback()
         raise HTTPException(status_code=409, detail="A user with this email or enrollment number already exists.")
     except SQLAlchemyError:
+        traceback.print_exc()
         db.rollback()
         raise HTTPException(status_code=503, detail="Database error. Please try again.")
     return {"message": "User successfully registered", "user_id": new_user.id}
