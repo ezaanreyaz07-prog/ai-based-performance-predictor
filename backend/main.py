@@ -47,27 +47,37 @@ async def lifespan(app: FastAPI):
     base_dir = os.path.dirname(os.path.abspath(__file__))
     model_dir = os.path.join(base_dir, 'ml-model', 'models')
     
-    # Patch layers whose saved configs contain keys unsupported by the deployed TF version.
-    class _CompatInputLayer(tf.keras.layers.InputLayer):
-        @classmethod
-        def from_config(cls, config):
-            config.pop('optional', None)
-            if 'batch_shape' in config:
-                bs = config.pop('batch_shape')
-                config['input_shape'] = tuple(bs[1:]) if bs and len(bs) > 1 else None
-            return super().from_config(config)
+    import h5py, json as _json
 
-    class _CompatDense(tf.keras.layers.Dense):
-        @classmethod
-        def from_config(cls, config):
-            config.pop('quantization_config', None)
-            return super().from_config(config)
+    def _load_compat_model(path):
+        """Load an H5 Keras model, patching config keys that TF 2.15 doesn't understand."""
+        def _fix(obj):
+            if isinstance(obj, dict):
+                # DTypePolicy dict → plain string (e.g. 'float32')
+                if isinstance(obj.get('dtype'), dict):
+                    obj['dtype'] = obj['dtype'].get('config', {}).get('name', 'float32')
+                obj.pop('quantization_config', None)
+                obj.pop('optional', None)
+                # batch_shape (TF 2.13) → input_shape (TF 2.15)
+                if 'batch_shape' in obj:
+                    bs = obj.pop('batch_shape')
+                    obj['input_shape'] = tuple(bs[1:]) if bs and len(bs) > 1 else None
+                for v in list(obj.values()):
+                    _fix(v)
+            elif isinstance(obj, list):
+                for item in obj:
+                    _fix(item)
 
-    _compat_objects = {'InputLayer': _CompatInputLayer, 'Dense': _CompatDense}
+        with h5py.File(path, 'r') as f:
+            cfg = _json.loads(f.attrs['model_config'])
+        _fix(cfg)
+        model = tf.keras.models.model_from_json(_json.dumps(cfg))
+        model.load_weights(path)
+        return model
 
     try:
-        app.state.ann_model = tf.keras.models.load_model(os.path.join(model_dir, 'ann_model.h5'), custom_objects=_compat_objects, compile=False)
-        app.state.lstm_model = tf.keras.models.load_model(os.path.join(model_dir, 'lstm_model.h5'), custom_objects=_compat_objects, compile=False)
+        app.state.ann_model = _load_compat_model(os.path.join(model_dir, 'ann_model.h5'))
+        app.state.lstm_model = _load_compat_model(os.path.join(model_dir, 'lstm_model.h5'))
         
         with open(os.path.join(model_dir, 'feature_scaler.pkl'), 'rb') as f:
             app.state.scaler = pickle.load(f)
