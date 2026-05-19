@@ -1,7 +1,7 @@
 # backend/routes/auth.py
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from database import models, database
 from security import verify_password, create_access_token
 from pydantic import BaseModel
@@ -54,16 +54,19 @@ def login(login_data: LoginRequest, db: Session = Depends(database.get_db)):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Master Passkey")
 
     # 2. DATABASE CREDENTIALS
-    user = db.query(models.User).filter(models.User.email == login_data.identifier).first()
-    if not user:
-        user = db.query(models.User).filter(models.User.enrollment_no == login_data.identifier).first()
-    
+    try:
+        user = db.query(models.User).filter(models.User.email == login_data.identifier).first()
+        if not user:
+            user = db.query(models.User).filter(models.User.enrollment_no == login_data.identifier).first()
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
+
     if not user or not verify_password(login_data.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email/enrollment number or password")
-    
+
     identifier = user.email if user.email else user.enrollment_no
     access_token = create_access_token(data={"sub": identifier, "role": user.role})
-    
+
     return {
         "access_token": access_token,
         "token_type": "bearer",
@@ -79,9 +82,13 @@ def login(login_data: LoginRequest, db: Session = Depends(database.get_db)):
 
 @router.post("/register")
 def register_new_user(user: RegisterUser, db: Session = Depends(database.get_db)):
-    existing = db.query(models.User).filter(
-        (models.User.email == user.email) | (models.User.enrollment_no == user.enrollment_no)
-    ).first()
+    try:
+        existing = db.query(models.User).filter(
+            (models.User.email == user.email) | (models.User.enrollment_no == user.enrollment_no)
+        ).first()
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
+
     if existing:
         raise HTTPException(status_code=400, detail="User with this email or enrollment number already exists.")
 
@@ -101,14 +108,27 @@ def register_new_user(user: RegisterUser, db: Session = Depends(database.get_db)
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="A user with this email or enrollment number already exists.")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=503, detail="Database error. Please try again.")
     return {"message": "User successfully registered", "user_id": new_user.id}
 
 @router.post("/change-password")
 def change_password(data: PasswordChange, db: Session = Depends(database.get_db)):
-    user = db.query(models.User).filter((models.User.email == data.identifier) | (models.User.enrollment_no == data.identifier)).first()
+    try:
+        user = db.query(models.User).filter(
+            (models.User.email == data.identifier) | (models.User.enrollment_no == data.identifier)
+        ).first()
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
+
     if not user or not verify_password(data.old_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Invalid current password.")
-    
-    user.password_hash = pwd_context.hash(data.new_password)
-    db.commit()
+
+    try:
+        user.password_hash = pwd_context.hash(data.new_password)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=503, detail="Database error. Please try again.")
     return {"message": "Password updated successfully!"}

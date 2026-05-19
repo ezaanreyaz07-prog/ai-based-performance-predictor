@@ -3,8 +3,9 @@ import sys
 sys.stdout.reconfigure(encoding='utf-8')
 sys.stderr.reconfigure(encoding='utf-8')
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 import tensorflow as tf
 import pickle
 import os
@@ -114,6 +115,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Global catch-all: ensures CORS headers are present even on unhandled 500s.
+# Starlette 0.27 ServerErrorMiddleware bypasses outer middleware when sending
+# raw error responses, so we add headers explicitly here as a safety net.
+@app.exception_handler(Exception)
+async def _global_exception_handler(request: Request, exc: Exception):
+    origin = request.headers.get("origin", "")
+    extra = (
+        {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true"}
+        if origin in ALLOWED_ORIGINS else {}
+    )
+    return JSONResponse(status_code=500, content={"detail": "Internal server error. Please try again."}, headers=extra)
 
 # Routes
 app.include_router(auth.router)

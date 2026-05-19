@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import StreamingResponse, FileResponse
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from pydantic import BaseModel
 from database import models, database
 from security import get_password_hash
@@ -22,10 +23,13 @@ class UserCreate(BaseModel):
 
 @router.post("/admit")
 def admit_new_user(user_data: UserCreate, db: Session = Depends(database.get_db)):
-    existing_user = db.query(models.User).filter(
-        (models.User.email == user_data.id_string) |
-        (models.User.enrollment_no == user_data.id_string)
-    ).first()
+    try:
+        existing_user = db.query(models.User).filter(
+            (models.User.email == user_data.id_string) |
+            (models.User.enrollment_no == user_data.id_string)
+        ).first()
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable. Please try again.")
 
     if existing_user:
         raise HTTPException(status_code=400, detail="Entity ID already exists in the system.")
@@ -37,11 +41,18 @@ def admit_new_user(user_data: UserCreate, db: Session = Depends(database.get_db)
         department=user_data.department,
         password_hash=hashed_pass,
         email=user_data.id_string if user_data.role == "teacher" else None,
-        enrollment_no=user_data.id_string if user_data.role == "student" else None
+        enrollment_no=user_data.id_string if user_data.role == "student" else None,
     )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Entity ID already exists in the system.")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=503, detail="Database error. Please try again.")
     return {"message": "User successfully admitted to the network.", "user_id": user_data.id_string}
 
 
