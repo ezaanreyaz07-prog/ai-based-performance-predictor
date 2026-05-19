@@ -47,8 +47,7 @@ async def lifespan(app: FastAPI):
     base_dir = os.path.dirname(os.path.abspath(__file__))
     model_dir = os.path.join(base_dir, 'ml-model', 'models')
     
-    # TF 2.13 saved models use 'batch_shape' and 'optional' in InputLayer config;
-    # TF 2.15 Keras no longer accepts these — patch via custom_objects.
+    # Patch layers whose saved configs contain keys unsupported by the deployed TF version.
     class _CompatInputLayer(tf.keras.layers.InputLayer):
         @classmethod
         def from_config(cls, config):
@@ -58,7 +57,13 @@ async def lifespan(app: FastAPI):
                 config['input_shape'] = tuple(bs[1:]) if bs and len(bs) > 1 else None
             return super().from_config(config)
 
-    _compat_objects = {'InputLayer': _CompatInputLayer}
+    class _CompatDense(tf.keras.layers.Dense):
+        @classmethod
+        def from_config(cls, config):
+            config.pop('quantization_config', None)
+            return super().from_config(config)
+
+    _compat_objects = {'InputLayer': _CompatInputLayer, 'Dense': _CompatDense}
 
     try:
         app.state.ann_model = tf.keras.models.load_model(os.path.join(model_dir, 'ann_model.h5'), custom_objects=_compat_objects, compile=False)
