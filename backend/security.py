@@ -3,12 +3,17 @@ from jose import jwt
 from passlib.context import CryptContext
 import os
 
-# WHY: This is the secret key used to sign your JWT tokens. Never share this in production!
+# Compatibility shim: passlib 1.7.4 reads bcrypt.__about__.__version__ to
+# decide which bcrypt API to use. bcrypt 4.x removed __about__, causing an
+# AttributeError warning in Render logs. Restore it before passlib loads.
+import bcrypt as _bcrypt
+if not hasattr(_bcrypt, '__about__'):
+    _bcrypt.__about__ = type('_about', (), {'__version__': getattr(_bcrypt, '__version__', '4.0.1')})()
+
 SECRET_KEY = os.getenv("SECRET_KEY", "edupredict-super-secret-key-2024")
 ALGORITHM = "HS256"
 
-# WHAT: Sets up bcrypt for hashing passwords so they are never saved as plain text in the database.
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=12)
 
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)

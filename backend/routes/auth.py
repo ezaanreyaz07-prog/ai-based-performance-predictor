@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from database import models, database
 from security import verify_password, create_access_token
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from passlib.context import CryptContext
 import traceback
 
@@ -38,6 +38,13 @@ class RegisterUser(BaseModel):
     role: str
     enrollment_no: str
     department: str
+
+    @field_validator("password")
+    @classmethod
+    def password_max_bytes(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must be 72 bytes or fewer (bcrypt limit).")
+        return v
 
 class PasswordChange(BaseModel):
     identifier: str
