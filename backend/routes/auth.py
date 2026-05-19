@@ -1,6 +1,7 @@
 # backend/routes/auth.py
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from database import models, database
 from security import verify_password, create_access_token
 from pydantic import BaseModel
@@ -78,18 +79,28 @@ def login(login_data: LoginRequest, db: Session = Depends(database.get_db)):
 
 @router.post("/register")
 def register_new_user(user: RegisterUser, db: Session = Depends(database.get_db)):
-    existing = db.query(models.User).filter((models.User.email == user.email) | (models.User.enrollment_no == user.enrollment_no)).first()
+    existing = db.query(models.User).filter(
+        (models.User.email == user.email) | (models.User.enrollment_no == user.enrollment_no)
+    ).first()
     if existing:
-        raise HTTPException(status_code=400, detail="User already exists.")
-        
+        raise HTTPException(status_code=400, detail="User with this email or enrollment number already exists.")
+
     hashed_pwd = pwd_context.hash(user.password)
     new_user = models.User(
-        email=user.email, password_hash=hashed_pwd, full_name=user.full_name,
-        role=user.role, enrollment_no=user.enrollment_no, department=user.department
+        email=user.email or None,
+        password_hash=hashed_pwd,
+        full_name=user.full_name,
+        role=user.role,
+        enrollment_no=user.enrollment_no or None,
+        department=user.department,
     )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A user with this email or enrollment number already exists.")
     return {"message": "User successfully registered", "user_id": new_user.id}
 
 @router.post("/change-password")
