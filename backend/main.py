@@ -3,12 +3,6 @@ import sys
 sys.stdout.reconfigure(encoding='utf-8')
 sys.stderr.reconfigure(encoding='utf-8')
 
-# bcrypt/passlib compat: MUST run before any CryptContext is instantiated anywhere.
-# passlib 1.7.4 reads bcrypt.__about__.__version__; bcrypt 4.x removed __about__.
-import bcrypt as _bcrypt
-if not hasattr(_bcrypt, '__about__'):
-    _bcrypt.__about__ = type('_about', (), {'__version__': getattr(_bcrypt, '__version__', '4.0.1')})()
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
