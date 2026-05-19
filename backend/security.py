@@ -18,8 +18,11 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
-def get_password_hash(password):
-    return pwd_context.hash(password)
+def get_password_hash(password: str) -> str:
+    # bcrypt hard-limits passwords to 72 bytes; truncate silently so callers
+    # never hit a ValueError regardless of input length.
+    safe = password.encode("utf-8")[:72].decode("utf-8", errors="ignore")
+    return pwd_context.hash(safe)
 
 def create_access_token(data: dict, expires_delta: timedelta = None):
     """

@@ -3,12 +3,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from database import models, database
-from security import verify_password, create_access_token
+from security import verify_password, create_access_token, get_password_hash
 from pydantic import BaseModel, field_validator
-from passlib.context import CryptContext
 import traceback
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 # --- PERMANENT MASTER CREDENTIALS ---
@@ -102,7 +99,7 @@ def register_new_user(user: RegisterUser, db: Session = Depends(database.get_db)
     if existing:
         raise HTTPException(status_code=400, detail="User with this email or enrollment number already exists.")
 
-    hashed_pwd = pwd_context.hash(user.password)
+    hashed_pwd = get_password_hash(user.password)
     new_user = models.User(
         email=user.email or None,
         password_hash=hashed_pwd,
@@ -138,7 +135,7 @@ def change_password(data: PasswordChange, db: Session = Depends(database.get_db)
         raise HTTPException(status_code=400, detail="Invalid current password.")
 
     try:
-        user.password_hash = pwd_context.hash(data.new_password)
+        user.password_hash = get_password_hash(data.new_password)
         db.commit()
     except SQLAlchemyError:
         db.rollback()
