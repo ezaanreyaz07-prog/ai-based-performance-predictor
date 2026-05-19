@@ -1,5 +1,5 @@
 // frontend/src/Login.jsx
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Canvas, useFrame } from '@react-three/fiber';
@@ -11,7 +11,7 @@ import { motion } from 'framer-motion';
 function AbstractGeometry() {
   const meshRef = useRef();
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     if (meshRef.current) {
       meshRef.current.rotation.x += delta * 0.15;
       meshRef.current.rotation.y += delta * 0.2;
@@ -27,6 +27,18 @@ function AbstractGeometry() {
     </Float>
   );
 }
+
+// Memoised so the WebGL context is never destroyed when the parent Login
+// re-renders from state changes (typing identifier/password, error messages).
+const SceneBackground = memo(function SceneBackground() {
+  return (
+    <div className="absolute inset-0 z-0 pointer-events-none">
+      <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
+        <AbstractGeometry />
+      </Canvas>
+    </div>
+  );
+});
 
 const THEMES = [
   { id: 'theme-editorial-light', label: 'Paper' },
@@ -125,12 +137,8 @@ export default function Login() {
   return (
     <div className="min-h-screen flex flex-col justify-between p-6 md:p-12 relative overflow-hidden bg-bg" ref={containerRef}>
 
-      {/* 3D Canvas Background */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
-          <AbstractGeometry />
-        </Canvas>
-      </div>
+      {/* 3D Canvas Background — stable across parent re-renders */}
+      <SceneBackground />
 
       <div className="relative z-10 flex flex-col justify-between h-full min-h-[calc(100vh-6rem)] max-w-[1000px] mx-auto w-full">
 
